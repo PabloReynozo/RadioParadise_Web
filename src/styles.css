@@ -58,14 +58,129 @@ main { flex: 1; }
   align-items: center;
   gap: 6px;
   padding: 8px 18px;
+  border: 0;
   border-radius: 20px;
   background: var(--accent);
   box-shadow: 0 4px 12px rgba(255, 85, 0, .3);
   color: #fff;
+  cursor: pointer;
   font-size: .85rem;
   font-weight: 700;
   text-decoration: none;
 }
+.btn-support:hover { background: #e94d00; }
+.btn-support:focus-visible, .donation-modal button:focus-visible, .donation-modal a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.donation-modal {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.donation-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: radial-gradient(circle at 50% 38%, rgba(255, 85, 0, .16), transparent 34%), rgba(12, 12, 12, .78);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+.donation-modal__panel {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  border: 1px solid rgba(255, 85, 0, .28);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 85, 0, .12), transparent 36%), #1b1b1b;
+  box-shadow: 0 34px 90px rgba(0, 0, 0, .7);
+}
+.donation-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, .04);
+}
+.donation-modal__header span {
+  color: var(--accent);
+  font-size: .78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.donation-modal__header button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.5rem;
+}
+.donation-modal__body { padding: 24px; }
+.donation-modal__body h2 { margin: 0 0 12px; font-size: clamp(1.9rem, 5vw, 2.7rem); }
+.donation-modal__body > p { margin: 0 0 20px; color: #bbb; line-height: 1.5; }
+.donation-checkout { display: grid; gap: 10px; margin-bottom: 22px; }
+.donation-checkout label { color: #ddd; font-size: .88rem; font-weight: 700; }
+.donation-checkout__controls {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, .24);
+  color: #aaa;
+}
+.donation-checkout__controls input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 1rem;
+}
+.donation-checkout__controls:focus-within { border-color: var(--accent); }
+.donation-action:disabled { cursor: wait; opacity: .7; }
+.donation-bank { margin: 0 0 20px; }
+.donation-bank > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .9rem;
+}
+.donation-bank dt { color: #999; }
+.donation-bank dd { margin: 0; color: #fff; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.donation-modal__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.donation-action {
+  display: inline-flex;
+  min-height: 42px;
+  flex: 1 1 180px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.donation-action--primary { background: var(--accent); color: #fff; }
+.donation-action--secondary { border-color: var(--border); background: rgba(255, 255, 255, .06); color: #eee; }
+.donation-modal__status { margin: 14px 0 0 !important; color: var(--accent) !important; font-size: .84rem; font-weight: 700; }
 .main-layout {
   display: flex;
   width: 100%;
@@ -248,5 +363,9 @@ main { flex: 1; }
   .sponsor-card { flex-direction: column; padding: 20px; }
   .sponsor-info { gap: 14px; }
   .commercial-link { align-self: stretch; text-align: center; }
+  .donation-modal { padding: 12px; }
+  .donation-modal__body { padding: 18px; }
+  .donation-modal__actions { flex-direction: column; }
+  .donation-action { width: 100%; }
   .footer { padding: 26px 20px; }
 }

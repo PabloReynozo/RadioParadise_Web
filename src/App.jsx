@@ -1,28 +1,29 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 const ASSETS = '/index_files/';
 const STREAM_BASE = 'https://sonic-us.arkeo.cl';
 const FALLBACK_COVER = `${ASSETS}logo-navbar-white.png`;
 
-const signals = {
-  electronic: {
-    label: 'Electronic Music',
-    port: '8352',
-    logo: `${ASSETS}logocompleto-senal-transparente.png`,
-    description:
-      'Una señal para descubrir música electrónica y experiencias audiovisuales desde Chile, con apoyo a talentos emergentes y DJs consolidados.',
-  },
-  pop: {
-    label: 'Pop Music',
-    port: '8350',
-    logo: FALLBACK_COVER,
-    description: 'Los mejores éxitos pop del momento y clásicos inolvidables en una sola señal.',
-  },
-  tv: {
-    label: 'TV Music',
-    port: '8354',
-    logo: `${ASSETS}paradise-tv-music.png`,
-    description: 'Señal audiovisual con transmisiones en vivo, sets de DJ y eventos especiales.',
+const signal = {
+  label: 'Electronic Music',
+  port: '8352',
+  logo: `${ASSETS}logocompleto-senal-transparente.png`,
+  description:
+    'Una señal para descubrir música electrónica y experiencias audiovisuales desde Chile, con apoyo a talentos emergentes y DJs consolidados.',
+};
+
+const donation = {
+  title: 'Apoyar la señal',
+  intro:
+    'Tu aporte voluntario ayuda a mantener activa la señal, mejorar la producción audiovisual y seguir impulsando la música electrónica independiente.',
+  bank: {
+    holder: 'Pablo Reynozo',
+    rut: '12.516.309-2',
+    bankName: 'Banco Estado',
+    accountType: 'Cuenta RUT',
+    accountNumber: '12516309',
+    email: 'contacto@radioparadise.cl',
+    subject: 'Aporte voluntario Radio Paradise',
   },
 };
 
@@ -75,7 +76,7 @@ function getAppleTrack(artist, song) {
     .then((data) => data.results?.[0] || null);
 }
 
-function Header() {
+function Header({ onDonate }) {
   return (
     <header className="header">
       <a className="brand-link" href="#" aria-label="Radio Paradise, inicio">
@@ -92,8 +93,160 @@ function Header() {
           <li><a href="#auspiciadores">Auspiciadores</a></li>
         </ul>
       </nav>
-      <a className="btn-support" href="mailto:contacto@radioparadise.cl">♡ Apoyar la señal</a>
+      <button className="btn-support" type="button" onClick={onDonate}>♡ Apoyar la señal</button>
     </header>
+  );
+}
+
+function DonationModal({ isOpen, onClose }) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const [amount, setAmount] = useState('1000');
+  const [checkoutStatus, setCheckoutStatus] = useState('');
+  const [checkoutPending, setCheckoutPending] = useState(false);
+  const closeButtonRef = useRef(null);
+  const bank = donation.bank;
+  const transferDetails = [
+    `Titular: ${bank.holder}`,
+    `RUT: ${bank.rut}`,
+    `Banco: ${bank.bankName}`,
+    `Tipo de cuenta: ${bank.accountType}`,
+    `Número de cuenta: ${bank.accountNumber}`,
+    `Correo: ${bank.email}`,
+    `Motivo: ${bank.subject}`,
+  ].join('\n');
+
+  useEffect(() => {
+    if (!isOpen) {
+      setCopyStatus('');
+      setCheckoutStatus('');
+      setCheckoutPending(false);
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+    closeButtonRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [isOpen, onClose]);
+
+  const copyDetails = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('El navegador no permite copiar al portapapeles.');
+      }
+      await navigator.clipboard.writeText(transferDetails);
+      setCopyStatus('Datos copiados.');
+    } catch (error) {
+      console.error('No se pudieron copiar los datos de transferencia:', error);
+      setCopyStatus('No se pudieron copiar los datos. Puedes seleccionarlos manualmente.');
+    }
+  };
+
+  const createCheckout = async (event) => {
+    event.preventDefault();
+    const donationAmount = Number(amount);
+    if (!Number.isSafeInteger(donationAmount) || donationAmount < 1000) {
+      setCheckoutStatus('Ingresa un monto entero de al menos $1.000 CLP.');
+      return;
+    }
+
+    setCheckoutPending(true);
+    setCheckoutStatus('');
+    try {
+      const response = await fetch('/api/create_preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: donationAmount }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'No se pudo crear el enlace de pago.');
+      }
+
+      const checkoutUrl = new URL(result.initPoint);
+      if (checkoutUrl.protocol !== 'https:' || checkoutUrl.origin !== 'https://www.mercadopago.cl') {
+        throw new Error('El enlace recibido no corresponde al checkout de producción de Mercado Pago.');
+      }
+      window.location.assign(checkoutUrl.toString());
+    } catch (error) {
+      console.error('No se pudo iniciar el checkout de Mercado Pago:', error);
+      setCheckoutStatus(error.message || 'No se pudo iniciar el pago. Intenta nuevamente.');
+      setCheckoutPending(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="donation-modal" role="dialog" aria-modal="true" aria-labelledby="donation-title">
+      <button
+        className="donation-modal__backdrop"
+        type="button"
+        aria-label="Cerrar donación"
+        onClick={onClose}
+      />
+      <section className="donation-modal__panel">
+        <div className="donation-modal__header">
+          <span>♡ Aporte voluntario</span>
+          <button ref={closeButtonRef} type="button" aria-label="Cerrar donación" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <div className="donation-modal__body">
+          <h2 id="donation-title">{donation.title}</h2>
+          <p>{donation.intro}</p>
+          <form className="donation-checkout" onSubmit={createCheckout}>
+            <label htmlFor="donation-amount">Monto del aporte (CLP)</label>
+            <div className="donation-checkout__controls">
+              <span aria-hidden="true">$</span>
+              <input
+                id="donation-amount"
+                type="number"
+                min="1000"
+                step="1"
+                required
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+              />
+            </div>
+            <button className="donation-action donation-action--primary" type="submit" disabled={checkoutPending}>
+              {checkoutPending ? 'Conectando con Mercado Pago…' : 'Donar con Mercado Pago'}
+            </button>
+            {checkoutStatus && <p className="donation-modal__status" role="alert">{checkoutStatus}</p>}
+          </form>
+          <dl className="donation-bank">
+            <div><dt>Titular</dt><dd>{bank.holder}</dd></div>
+            <div><dt>RUT</dt><dd>{bank.rut}</dd></div>
+            <div><dt>Banco</dt><dd>{bank.bankName}</dd></div>
+            <div><dt>Tipo de cuenta</dt><dd>{bank.accountType}</dd></div>
+            <div><dt>Número de cuenta</dt><dd>{bank.accountNumber}</dd></div>
+            <div><dt>Correo</dt><dd>{bank.email}</dd></div>
+          </dl>
+          <div className="donation-modal__actions">
+            <button className="donation-action donation-action--primary" type="button" onClick={copyDetails}>
+              Copiar datos
+            </button>
+            <a
+              className="donation-action donation-action--secondary"
+              href={`mailto:${bank.email}?subject=${encodeURIComponent(bank.subject)}`}
+            >
+              Enviar comprobante
+            </a>
+          </div>
+          {copyStatus && <p className="donation-modal__status" role="status">{copyStatus}</p>}
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -205,7 +358,7 @@ function Programs() {
   );
 }
 
-function Footer() {
+function Footer({ onDonate }) {
   return (
     <footer className="footer">
       <div className="footer-inner">
@@ -219,7 +372,7 @@ function Footer() {
           <a href="https://youtube.com" target="_blank" rel="noreferrer">▶ YouTube</a>
           <a href="mailto:contacto@radioparadise.cl">✉ Correo</a>
         </div>
-        <a className="btn-support" href="mailto:contacto@radioparadise.cl">♡ Apoyar la señal</a>
+        <button className="btn-support" type="button" onClick={onDonate}>♡ Apoyar la señal</button>
       </div>
     </footer>
   );
@@ -227,7 +380,7 @@ function Footer() {
 
 export default function App() {
   const audioRef = useRef(null);
-  const [signalKey, setSignalKey] = useState('electronic');
+  const [donationOpen, setDonationOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.75);
   const [streamError, setStreamError] = useState('');
@@ -242,7 +395,8 @@ export default function App() {
   const [historyCovers, setHistoryCovers] = useState({});
   const [studioPhotoIndex, setStudioPhotoIndex] = useState(0);
   const trackRef = useRef(track);
-  const signal = signals[signalKey];
+  const openDonation = useCallback(() => setDonationOpen(true), []);
+  const closeDonation = useCallback(() => setDonationOpen(false), []);
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -309,7 +463,7 @@ export default function App() {
       controller.abort();
       window.clearInterval(intervalId);
     };
-  }, [signal.port]);
+  }, []);
 
   useEffect(() => {
     if (!track.artist || track.song === 'Radio Paradise.cl' || track.song === 'Cargando...') return;
@@ -369,30 +523,8 @@ export default function App() {
     };
   }, [history]);
 
-  const changeSignal = async (nextSignal) => {
-    setSignalKey(nextSignal);
-    setStreamError('');
-    const resetTrack = {
-      artist: 'Cargando...',
-      song: 'Radio Paradise.cl',
-      cover: FALLBACK_COVER,
-      metaTitle: 'Buscando información...',
-      description: 'Obteniendo detalles de la canción desde la señal...',
-    };
-    trackRef.current = resetTrack;
-    setTrack(resetTrack);
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.src = `${STREAM_BASE}/${signals[nextSignal].port}/stream`;
-    audio.load();
-    try {
-      await audio.play();
-      setPlaying(true);
-    } catch (error) {
-      console.error('No se pudo iniciar la reproducción:', error);
-      setPlaying(false);
-      setStreamError('No se pudo iniciar la señal. Intenta nuevamente.');
-    }
+  const scrollToTvPlayer = () => {
+    document.getElementById('tv-music')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const togglePlayback = async () => {
@@ -414,22 +546,19 @@ export default function App() {
   return (
     <>
       <div className="bg-studio" />
-      <Header />
+      <Header onDonate={openDonation} />
       <main>
         <div className="main-layout">
           <section className="signal-info">
             <img className="signal-logo" src={signal.logo} alt={signal.label} />
             <p className="signal-desc">{signal.description}</p>
             <div className="signals-selector" aria-label="Seleccionar señal">
-              {Object.entries(signals).map(([key, item]) => (
-                <button
-                  className={`btn-signal${signalKey === key ? ' active' : ''}`}
-                  key={key}
-                  type="button"
-                  aria-pressed={signalKey === key}
-                  onClick={() => changeSignal(key)}
-                >{item.label}</button>
-              ))}
+              <button className="btn-signal active" type="button" aria-pressed="true">
+                Electronic Music
+              </button>
+              <button className="btn-signal" type="button" onClick={scrollToTvPlayer}>
+                TV Music
+              </button>
             </div>
             <a className="btn-staff" href="#programacion">📅 Staff</a>
           </section>
@@ -533,7 +662,8 @@ export default function App() {
           </section>
         </div>
       </main>
-      <Footer />
+      <Footer onDonate={openDonation} />
+      <DonationModal isOpen={donationOpen} onClose={closeDonation} />
       <audio
         ref={audioRef}
         src={`${STREAM_BASE}/${signal.port}/stream`}
