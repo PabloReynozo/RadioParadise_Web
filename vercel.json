@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/stream",
+      "destination": "http://212.84.160.3:4199/stream"
+    },
+    {
+      "source": "/status-json.xsl",
+      "destination": "http://212.84.160.3:4199/status-json.xsl"
+    }
+  ]
+}
