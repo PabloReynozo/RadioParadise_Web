@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 const ASSETS = '/index_files/';
+const HERO_BACKGROUND = `${ASSETS}${encodeURIComponent('Fotografia Estudio Radio paradise.jpeg')}`;
 const FALLBACK_COVER = `${ASSETS}logo-navbar-white.png`;
 const CONTACT_EMAIL = 'contacto@radioparadise.cl';
 const RADIO_STREAM_URL = import.meta.env.VITE_RADIO_STREAM_URL?.trim() || '/stream';
@@ -890,7 +891,7 @@ export default function App() {
     <>
       <Header onDonate={openDonation} />
       <main>
-        <section className="hero">
+        <section className="hero" style={{ '--hero-image': `url("${HERO_BACKGROUND}")` }}>
           <div className="main-layout">
             <section className="signal-info">
               <img className="signal-logo" src={signal.logo} alt={signal.label} />
