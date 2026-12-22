@@ -5,8 +5,8 @@
       "destination": "https://audio.bitsur.cl:8186/stream"
     },
     {
-      "source": "/status-json.xsl",
-      "destination": "https://audio.bitsur.cl:8186/status-json.xsl"
+      "source": "/radio-metadata",
+      "destination": "https://audio.bitsur.cl:8186/statistics?json=1"
     }
   ]
 }

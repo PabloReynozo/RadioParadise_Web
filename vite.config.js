@@ -9,9 +9,10 @@ export default defineConfig({
         target: 'https://audio.bitsur.cl:8186',
         changeOrigin: true,
       },
-      '/status-json.xsl': {
+      '/radio-metadata': {
         target: 'https://audio.bitsur.cl:8186',
         changeOrigin: true,
+        rewrite: () => '/statistics?json=1',
       },
     },
   },

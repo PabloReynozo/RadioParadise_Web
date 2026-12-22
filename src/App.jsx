@@ -5,7 +5,7 @@ const HERO_BACKGROUND = `${ASSETS}${encodeURIComponent('Fotografia Estudio Radio
 const FALLBACK_COVER = `${ASSETS}logo-navbar-white.png`;
 const CONTACT_EMAIL = 'contacto@radioparadise.cl';
 const RADIO_STREAM_URL = import.meta.env.VITE_RADIO_STREAM_URL?.trim() || 'https://audio.bitsur.cl:8186/stream';
-const RADIO_STATUS_URL = import.meta.env.VITE_RADIO_STATUS_URL?.trim() || '/status-json.xsl';
+const RADIO_STATUS_URL = '/radio-metadata';
 const AUDIO_RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 15000];
 const AUDIO_STABLE_DURATION = 30000;
 
@@ -720,18 +720,18 @@ export default function App() {
       try {
         const response = await fetch(RADIO_STATUS_URL, {
           signal: controller.signal,
+          cache: 'no-store',
         });
         if (!response.ok) {
           throw new Error(`El servidor de metadatos en ${RADIO_STATUS_URL} respondió ${response.status}`);
         }
         const data = await response.json();
-        const sourceData = data?.icestats?.source;
-        const sources = Array.isArray(sourceData) ? sourceData : sourceData ? [sourceData] : [];
+        const sources = Array.isArray(data?.streams) ? data.streams : [];
         const streamPath = new URL(RADIO_STREAM_URL, window.location.origin).pathname;
         const source = sources.find(
-          (item) => typeof item?.listenurl === 'string' && item.listenurl.includes(streamPath),
+          (item) => typeof item?.streampath === 'string' && item.streampath === streamPath,
         ) || sources[0];
-        const title = typeof source?.title === 'string' ? source.title.trim() : '';
+        const title = typeof source?.songtitle === 'string' ? source.songtitle.trim() : '';
         if (!active) return;
         if (!title) {
           setMetadataError('No se encontró información actual de la señal.');
