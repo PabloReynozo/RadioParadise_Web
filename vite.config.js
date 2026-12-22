@@ -6,11 +6,11 @@ export default defineConfig({
   server: {
     proxy: {
       '/stream': {
-        target: 'http://212.84.160.3:4199',
+        target: 'https://audio.bitsur.cl:8186',
         changeOrigin: true,
       },
       '/status-json.xsl': {
-        target: 'http://212.84.160.3:4199',
+        target: 'https://audio.bitsur.cl:8186',
         changeOrigin: true,
       },
     },
